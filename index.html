@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Rapor Pendidikan 2026 - SD Daya Susila Garut Kota</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+    .tab-active { border-bottom: 3px solid #1e3a8a; color: #1e3a8a; font-weight: 600; }
+    .badge-baik { background-color: #dcfce7; color: #166534; }
+    .badge-sedang { background-color: #fef3c7; color: #92400e; }
+    .badge-kurang { background-color: #fee2e2; color: #991b1b; }
+    .badge-na { background-color: #f1f5f9; color: #64748b; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="bg-blue-600 text-xs font-bold px-2.5 py-1 rounded uppercase tracking-wider">Data Studio PBD</span>
+          <span class="text-slate-400 text-xs">NPSN: 20227163</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold mt-1">Rapor Pendidikan 2026 – SD Daya Susila Garut Kota</h1>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-medium px-3.5 py-2 rounded-lg transition flex items-center gap-2">
+          <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <span>Muat File Excel (.xlsx)</span>
+          <input type="file" id="excelInput" accept=".xlsx,.xls" class="hidden" />
+        </label>
+        <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-500 text-xs font-semibold px-3.5 py-2 rounded-lg transition">
+          Cetak / PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="bg-white text-slate-600 border-b border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex gap-6">
+        <button id="btnTabRapor" onclick="switchTab('rapor')" class="py-3 text-sm tab-active transition">
+          1. Capaian Rapor Pendidikan (111 Indikator)
+        </button>
+        <button id="btnTabRekom" onclick="switchTab('rekom')" class="py-3 text-sm hover:text-slate-900 transition">
+          2. Rekomendasi Prioritas PBD &amp; ARKAS (12 Item)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1">
+
+    <!-- PAGE 1: RAPOR PENDIDIKAN -->
+    <section id="pageRapor" class="space-y-6">
+
+      <!-- KPI Scorecards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpiContainer">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Filter Controls -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Filter Dimensi</label>
+          <select id="filterDimensi" onchange="applyFilters()" class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="ALL">Semua Dimensi</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Level Indikator</label>
+          <select id="filterLevel" onchange="applyFilters()" class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="Indikator Utama" selected>Indikator Utama (21)</option>
+            <option value="ALL">Semua Level (111)</option>
+            <option value="Sub-Indikator">Sub-Indikator Saja</option>
+            <option value="Skor Indikator Utama">Skor Indikator Utama</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Status Capaian</label>
+          <select id="filterCapaian" onchange="applyFilters()" class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="ALL">Semua Status Capaian</option>
+            <option value="Baik">Baik</option>
+            <option value="Sedang">Sedang</option>
+            <option value="Kurang">Kurang</option>
+            <option value="Tidak Tersedia">Tidak Tersedia</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Cari Kode / Indikator</label>
+          <input type="text" id="searchInput" oninput="applyFilters()" placeholder="Contoh: Literasi, D.4, Iklim..." class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">Perbandingan Skor 2026 vs 2025</h2>
+              <p class="text-xs text-slate-500">Diurutkan dari skor 2026 terendah untuk identifikasi prioritas pembenahan</p>
+            </div>
+          </div>
+          <div class="relative h-[460px]">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col">
+          <h2 class="text-base font-bold text-slate-800">Proporsi Status Capaian</h2>
+          <p class="text-xs text-slate-500 mb-4">Distribusi predikat berdasarkan filter aktif</p>
+          <div class="relative flex-1 min-h-[260px] flex items-center justify-center">
+            <canvas id="donutChart"></canvas>
+          </div>
+          <div id="chartSummaryList" class="mt-4 pt-4 border-t border-slate-100 space-y-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Detailed Data Table -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Tabel Rincian Capaian Indikator</h2>
+            <p class="text-xs text-slate-500">Klik baris indikator untuk melihat definisi lengkap dan peringkat wilayah</p>
+          </div>
+          <span id="rowCountBadge" class="text-xs font-semibold bg-blue-50 text-blue-700 px-3 py-1 rounded-full self-start">Menampilkan 0 data</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+                <th class="py-3 px-4">Kode</th>
+                <th class="py-3 px-4">Nama Indikator</th>
+                <th class="py-3 px-4 text-center">Capaian</th>
+                <th class="py-3 px-4 text-right">Skor 2026</th>
+                <th class="py-3 px-4 text-right">Skor 2025</th>
+                <th class="py-3 px-4 text-right">Selisih</th>
+                <th class="py-3 px-4 text-center">Tren</th>
+                <th class="py-3 px-4">Peringkat Kab/Kota</th>
+              </tr>
+            </thead>
+            <tbody id="raporTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: REKOMENDASI PRIORITAS PBD -->
+    <section id="pageRekom" class="hidden space-y-6">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-800">Rekomendasi Prioritas PBD &amp; Padanan ARKAS</h2>
+          <p class="text-xs text-slate-500">Rujukan penyusunan RKJM, RKT, dan RKAS Tahun Anggaran 2026</p>
+        </div>
+        <div class="w-full sm:w-80">
+          <select id="filterPrioritas" onchange="renderRekom()" class="w-full rounded-lg border-slate-300 border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="ALL">Semua Indikator Prioritas (12)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="rekomCardsContainer" class="space-y-4">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Detail Modal -->
+  <div id="detailModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50" onclick="closeModal(event)">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-start justify-between gap-4 border-b border-slate-100 pb-3">
+        <div>
+          <span id="modalKode" class="text-xs font-bold bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded"></span>
+          <h3 id="modalTitle" class="text-lg font-bold text-slate-900 mt-1"></h3>
+          <p id="modalDimensi" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="document.getElementById('detailModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <div class="grid grid-cols-3 gap-3 bg-slate-50 p-3 rounded-xl text-center">
+        <div>
+          <p class="text-xs text-slate-500">Skor 2026</p>
+          <p id="modalSkor26" class="text-lg font-bold text-slate-900"></p>
+        </div>
+        <div>
+          <p class="text-xs text-slate-500">Skor 2025</p>
+          <p id="modalSkor25" class="text-lg font-bold text-slate-700"></p>
+        </div>
+        <div>
+          <p class="text-xs text-slate-500">Perubahan</p>
+          <p id="modalSelisih" class="text-lg font-bold"></p>
+        </div>
+      </div>
+      <div class="space-y-2 text-sm">
+        <p><span class="font-semibold text-slate-700">Deskripsi Indikator:</span> <span id="modalDesc" class="text-slate-600"></span></p>
+        <p><span class="font-semibold text-slate-700">Peringkat Kab/Kota:</span> <span id="modalKab" class="text-slate-600"></span></p>
+        <p><span class="font-semibold text-slate-700">Peringkat Nasional:</span> <span id="modalNas" class="text-slate-600"></span></p>
+        <p><span class="font-semibold text-slate-700">Sumber Data:</span> <span id="modalSumber" class="text-slate-600"></span></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Embedded Dataset from DATA-SIAP-LOOKER-STUDIO-SD-DAYA-SUSILA-2026_2.xlsx
+    let raporData = [
+      {"Kode":"A.1","Dimensi":"Dimensi A - Hasil Belajar","Level":"Indikator Utama","Nama_Indikator":"Kemampuan Literasi","Capaian":"Baik","Satuan":"Persentase (%)","Skor_2026":96.97,"Skor_2025":90.48,"Selisih_Skor":6.49,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat atas (1-20%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Persentase murid berdasarkan kemampuan dalam memahami, menggunakan, merefleksi, dan mengevaluasi beragam jenis teks (teks informasional dan teks fiksi)."},
+      {"Kode":"A.1.skor","Dimensi":"Dimensi A - Hasil Belajar","Level":"Skor Indikator Utama","Nama_Indikator":"Kemampuan Literasi","Capaian":"Sub-Indikator","Satuan":"Poin (0-100)","Skor_2026":74.37,"Skor_2025":66.47,"Selisih_Skor":7.9,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat atas (1-20%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata murid berdasarkan kemampuan dalam memahami, menggunakan, merefleksi, dan mengevaluasi beragam jenis teks (teks informasional dan teks fiksi)."},
+      {"Kode":"A.1.1","Dimensi":"Dimensi A - Hasil Belajar","Level":"Sub-Indikator","Nama_Indikator":"Kompetensi Membaca Teks Informasi","Capaian":"Sub-Indikator","Satuan":"Poin (0-100)","Skor_2026":72.6,"Skor_2025":71.11,"Selisih_Skor":1.49,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat atas (1-20%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata murid dalam memahami, menggunakan, merefleksi, dan mengevaluasi teks informasional (non-fiksi)."},
+      {"Kode":"A.1.2","Dimensi":"Dimensi A - Hasil Belajar","Level":"Sub-Indikator","Nama_Indikator":"Kompetensi Membaca Teks Sastra","Capaian":"Sub-Indikator","Satuan":"Poin (0-100)","Skor_2026":74.91,"Skor_2025":65.41,"Selisih_Skor":9.5,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat atas (1-20%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata murid dalam memahami, menggunakan, merefleksi, dan mengevaluasi teks fiksi."},
+      {"Kode":"A.1.3","Dimensi":"Dimensi A - Hasil Belajar","Level":"Sub-Indikator","Nama_Indikator":"Kompetensi Mengakses dan Menemukan Isi Teks (L1)","Capaian":"Sub-Indikator","Satuan":"Poin (0-100)","Skor_2026":70.78,"Skor_2025":64.55,"Selisih_Skor":6.23,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat atas (1-20%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata murid pada kemampuan menemukan, mengidentifikasi, dan mendeskripsikan suatu ide atau informasi eksplisit dalam teks informasional (non-fiksi) dan sastra."},
+      {"Kode":"A.1.4","Dimensi":"Dimensi A - Hasil Belajar","Level":"Sub-Indikator","Nama_Indikator":"Kompetensi Menginterpretasi dan Memahami Isi Teks (L2)","Capaian":"Sub-Indikator","Satuan":"Poin (0-100)","Skor_2026":76.46,"Skor_2025":66.75,"Selisih_Skor":9.71,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat atas (1-20%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata murid pada kemampuan membandingkan dan mengontraskan ide atau informasi dalam atau antarteks, membuat kesimpulan, mengelompokkan, serta mengombinasikan ide dan informasi."},
+      {"Kode":"A.1.5","Dimensi":"Dimensi A - Hasil Belajar","Level":"Sub-Indikator","Nama_Indikator":"Kompetensi Mengevaluasi dan Merefleksikan Isi Teks (L3)","Capaian":"Sub-Indikator","Satuan":"Poin (0-100)","Skor_2026":68.4,"Skor_2025":68.67,"Selisih_Skor":-0.27,"Tren":"Turun","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat atas (1-20%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata murid pada kemampuan menganalisis, memprediksi, dan menilai konten, bahasa, dan unsur-unsur dalam teks informasional (non-fiksi) dan sastra."},
+      {"Kode":"A.2","Dimensi":"Dimensi A - Hasil Belajar","Level":"Indikator Utama","Nama_Indikator":"Kemampuan Numerasi","Capaian":"Baik","Satuan":"Persentase (%)","Skor_2026":96.97,"Skor_2025":80.95,"Selisih_Skor":16.02,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat atas (1-20%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Persentase murid berdasarkan kemampuan dalam berpikir menggunakan konsep, prosedur, fakta, dan alat matematika untuk menyelesaikan masalah sehari-hari."},
+      {"Kode":"A.2.skor","Dimensi":"Dimensi A - Hasil Belajar","Level":"Skor Indikator Utama","Nama_Indikator":"Kemampuan Numerasi","Capaian":"Sub-Indikator","Satuan":"Poin (0-100)","Skor_2026":67.13,"Skor_2025":54.68,"Selisih_Skor":12.45,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat atas (1-20%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata murid berdasarkan kemampuan dalam berpikir menggunakan konsep, prosedur, fakta, dan alat matematika."},
+      {"Kode":"A.2.1","Dimensi":"Dimensi A - Hasil Belajar","Level":"Sub-Indikator","Nama_Indikator":"Kompetensi pada Domain Bilangan","Capaian":"Sub-Indikator","Satuan":"Poin (0-100)","Skor_2026":75.88,"Skor_2025":55.24,"Selisih_Skor":20.64,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat atas (1-20%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata murid pada konten bilangan untuk menyelesaikan masalah sehari-hari."},
+      {"Kode":"A.2.2","Dimensi":"Dimensi A - Hasil Belajar","Level":"Sub-Indikator","Nama_Indikator":"Kompetensi pada Domain Aljabar","Capaian":"Sub-Indikator","Satuan":"Poin (0-100)","Skor_2026":67.33,"Skor_2025":57.12,"Selisih_Skor":10.21,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat atas (1-20%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata murid pada konten aljabar untuk menyelesaikan masalah sehari-hari."},
+      {"Kode":"A.2.3","Dimensi":"Dimensi A - Hasil Belajar","Level":"Sub-Indikator","Nama_Indikator":"Kompetensi pada Domain Geometri","Capaian":"Sub-Indikator","Satuan":"Poin (0-100)","Skor_2026":58.09,"Skor_2025":53.56,"Selisih_Skor":4.53,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat menengah atas (21-40%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata murid pada konten geometri untuk menyelesaikan masalah sehari-hari."},
+      {"Kode":"A.2.4","Dimensi":"Dimensi A - Hasil Belajar","Level":"Sub-Indikator","Nama_Indikator":"Kompetensi pada Domain Data dan Ketidakpastian","Capaian":"Sub-Indikator","Satuan":"Poin (0-100)","Skor_2026":70.04,"Skor_2025":51.37,"Selisih_Skor":18.67,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat atas (1-20%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata murid pada konten data dan ketidakpastian."},
+      {"Kode":"A.3","Dimensi":"Dimensi A - Hasil Belajar","Level":"Indikator Utama","Nama_Indikator":"Karakter","Capaian":"Baik","Satuan":"Poin (0-100)","Skor_2026":60.73,"Skor_2025":55.61,"Selisih_Skor":5.12,"Tren":"Tidak Tersedia","Peringkat_Kab_Kota":"Peringkat menengah atas (21-40%)","Peringkat_Nasional":"Peringkat menengah atas (21-40%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata karakter murid berdasarkan 8 dimensi karakter pada survei karakter."},
+      {"Kode":"A.3.10","Dimensi":"Dimensi A - Hasil Belajar","Level":"Sub-Indikator","Nama_Indikator":"Penalaran Kritis","Capaian":"Sedang","Satuan":"Poin (0-100)","Skor_2026":52.83,"Skor_2025":null,"Selisih_Skor":null,"Tren":"Tidak Tersedia","Peringkat_Kab_Kota":"Peringkat menengah (41-60%)","Peringkat_Nasional":"Peringkat menengah bawah (61-80%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Komposit nilai karakter murid berdasarkan penelusuran, analisis, dan evaluasi informasi."},
+      {"Kode":"A.3.13","Dimensi":"Dimensi A - Hasil Belajar","Level":"Sub-Indikator","Nama_Indikator":"Kesehatan","Capaian":"Kurang","Satuan":"Poin (0-100)","Skor_2026":53.25,"Skor_2025":null,"Selisih_Skor":null,"Tren":"Tidak Tersedia","Peringkat_Kab_Kota":"Peringkat menengah bawah (61-80%)","Peringkat_Nasional":"Peringkat menengah bawah (61-80%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Komposit nilai karakter murid berdasarkan kebiasaan hidup menjaga kesehatan fisik, mental, dan lingkungan."},
+      {"Kode":"C.3","Dimensi":"Dimensi C - Kompetensi PTK","Level":"Indikator Utama","Nama_Indikator":"Pengalaman Pelatihan PTK","Capaian":"Tidak Tersedia","Satuan":"Tidak Tersedia","Skor_2026":null,"Skor_2025":0.0,"Selisih_Skor":null,"Tren":"Tidak Tersedia","Peringkat_Kab_Kota":"Tidak Tersedia","Peringkat_Nasional":"Tidak Tersedia","Sumber_Data":"Ruang GTK / SIMPKB","Deskripsi_Indikator":"Proporsi guru dan kepala sekolah yang pernah mengikuti pelatihan melalui Ruang GTK dan non-Ruang GTK."},
+      {"Kode":"C.4","Dimensi":"Dimensi C - Kompetensi PTK","Level":"Indikator Utama","Nama_Indikator":"Kompetensi Pendidik","Capaian":"Tidak Tersedia","Satuan":"Tidak Tersedia","Skor_2026":null,"Skor_2025":null,"Selisih_Skor":null,"Tren":"Tidak Tersedia","Peringkat_Kab_Kota":"Data Belum Tersedia","Peringkat_Nasional":"Data Belum Tersedia","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata terkait kompetensi pedagogik, kepribadian, sosial, dan profesional pendidik."},
+      {"Kode":"D.1","Dimensi":"Dimensi D - Mutu Pembelajaran","Level":"Indikator Utama","Nama_Indikator":"Kualitas Pembelajaran","Capaian":"Baik","Satuan":"Poin (0-100)","Skor_2026":60.01,"Skor_2025":57.26,"Selisih_Skor":2.75,"Tren":"Tidak Tersedia","Peringkat_Kab_Kota":"Peringkat menengah (41-60%)","Peringkat_Nasional":"Peringkat menengah (41-60%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata manajemen kelas, dukungan psikologis, metode pembelajaran, dan asesmen holistik."},
+      {"Kode":"D.1.6","Dimensi":"Dimensi D - Mutu Pembelajaran","Level":"Sub-Indikator","Nama_Indikator":"Pelaksanaan Asesmen Holistik untuk Perbaikan Pembelajaran","Capaian":"Baik","Satuan":"Poin (0-100)","Skor_2026":52.4,"Skor_2025":null,"Selisih_Skor":null,"Tren":"Tidak Tersedia","Peringkat_Kab_Kota":"Peringkat menengah bawah (61-80%)","Peringkat_Nasional":"Peringkat menengah bawah (61-80%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Kemampuan guru merencanakan, melaksanakan, dan memanfaatkan hasil asesmen untuk perbaikan pembelajaran."},
+      {"Kode":"D.2","Dimensi":"Dimensi D - Mutu Pembelajaran","Level":"Indikator Utama","Nama_Indikator":"Refleksi dan Perbaikan Pembelajaran oleh Guru","Capaian":"Sedang","Satuan":"Poin (0-100)","Skor_2026":56.55,"Skor_2025":62.99,"Selisih_Skor":-6.44,"Tren":"Turun","Peringkat_Kab_Kota":"Peringkat bawah (81-100%)","Peringkat_Nasional":"Peringkat bawah (81-100%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Tingkat aktivitas refleksi dan perbaikan pembelajaran oleh guru berdasarkan survei lingkungan belajar."},
+      {"Kode":"D.2.1","Dimensi":"Dimensi D - Mutu Pembelajaran","Level":"Sub-Indikator","Nama_Indikator":"Belajar tentang Pembelajaran","Capaian":"Sedang","Satuan":"Poin (0-100)","Skor_2026":55.4,"Skor_2025":62.36,"Selisih_Skor":-6.96,"Tren":"Turun","Peringkat_Kab_Kota":"Peringkat bawah (81-100%)","Peringkat_Nasional":"Peringkat bawah (81-100%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Aktivitas belajar kepala satuan pendidikan dan pendidik untuk meningkatkan pengetahuan mengajar."},
+      {"Kode":"D.3","Dimensi":"Dimensi D - Mutu Pembelajaran","Level":"Indikator Utama","Nama_Indikator":"Kepemimpinan Instruksional","Capaian":"Baik","Satuan":"Poin (0-100)","Skor_2026":70.25,"Skor_2025":54.23,"Selisih_Skor":16.02,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat menengah atas (21-40%)","Peringkat_Nasional":"Peringkat menengah atas (21-40%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Tingkat kepemimpinan instruksional satuan pendidikan yang mendukung perbaikan kualitas pembelajaran."},
+      {"Kode":"D.4","Dimensi":"Dimensi D - Mutu Pembelajaran","Level":"Indikator Utama","Nama_Indikator":"Iklim Keamanan Satuan Pendidikan","Capaian":"Baik","Satuan":"Poin (0-100)","Skor_2026":65.47,"Skor_2025":66.75,"Selisih_Skor":-1.28,"Tren":"Turun","Peringkat_Kab_Kota":"Peringkat menengah bawah (61-80%)","Peringkat_Nasional":"Peringkat menengah bawah (61-80%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Komposit indeks rasa aman, perundungan, hukuman fisik, kekerasan seksual, dan napza."},
+      {"Kode":"D.4.8","Dimensi":"Dimensi D - Mutu Pembelajaran","Level":"Sub-Indikator","Nama_Indikator":"Keamanan Murid dari Kekerasan Seksual","Capaian":"Sedang","Satuan":"Persentase (%)","Skor_2026":50.0,"Skor_2025":66.67,"Selisih_Skor":-16.67,"Tren":"Turun","Peringkat_Kab_Kota":"Peringkat menengah bawah (61-80%)","Peringkat_Nasional":"Peringkat menengah bawah (61-80%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Persentase murid yang aman terhadap kejadian kekerasan seksual di lingkungan satuan pendidikan."},
+      {"Kode":"D.6","Dimensi":"Dimensi D - Mutu Pembelajaran","Level":"Indikator Utama","Nama_Indikator":"Iklim Kesetaraan Gender","Capaian":"Sedang","Satuan":"Poin (0-100)","Skor_2026":62.08,"Skor_2025":62.12,"Selisih_Skor":-0.04,"Tren":"Turun","Peringkat_Kab_Kota":"Peringkat menengah atas (21-40%)","Peringkat_Nasional":"Peringkat menengah atas (21-40%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Dukungan atas kesetaraan gender guru dan pimpinan satuan pendidikan."},
+      {"Kode":"D.8","Dimensi":"Dimensi D - Mutu Pembelajaran","Level":"Indikator Utama","Nama_Indikator":"Iklim Kebinekaan","Capaian":"Baik","Satuan":"Poin (0-100)","Skor_2026":71.51,"Skor_2025":63.37,"Selisih_Skor":8.14,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat menengah atas (21-40%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata iklim kebinekaan di satuan pendidikan berdasarkan survei lingkungan belajar."},
+      {"Kode":"D.10","Dimensi":"Dimensi D - Mutu Pembelajaran","Level":"Indikator Utama","Nama_Indikator":"Iklim Inklusivitas","Capaian":"Baik","Satuan":"Poin (0-100)","Skor_2026":66.75,"Skor_2025":50.71,"Selisih_Skor":16.04,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat atas (1-20%)","Peringkat_Nasional":"Peringkat menengah atas (21-40%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Layanan disabilitas, CIBI, sikap terhadap disabilitas, dan fasilitas inklusivitas."},
+      {"Kode":"D.18","Dimensi":"Dimensi D - Mutu Pembelajaran","Level":"Indikator Utama","Nama_Indikator":"Kesiapsiagaan Bencana dan Perubahan Iklim","Capaian":"Sedang","Satuan":"Poin (0-100)","Skor_2026":58.32,"Skor_2025":65.35,"Selisih_Skor":-7.03,"Tren":"Turun","Peringkat_Kab_Kota":"Peringkat menengah (41-60%)","Peringkat_Nasional":"Peringkat menengah (41-60%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Tingkat kesiapsiagaan bencana, mitigasi bencana, dan adaptasi perubahan iklim di satuan pendidikan."},
+      {"Kode":"D.18.5","Dimensi":"Dimensi D - Mutu Pembelajaran","Level":"Sub-Indikator","Nama_Indikator":"Kebijakan Perubahan Iklim","Capaian":"Kurang","Satuan":"Poin (0-100)","Skor_2026":50.71,"Skor_2025":82.89,"Selisih_Skor":-32.18,"Tren":"Turun","Peringkat_Kab_Kota":"Peringkat bawah (81-100%)","Peringkat_Nasional":"Peringkat bawah (81-100%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Komitmen satuan pendidikan dalam mengintegrasikan prinsip kelestarian lingkungan ke dalam tata kelola sekolah."},
+      {"Kode":"D.19","Dimensi":"Dimensi D - Mutu Pembelajaran","Level":"Indikator Utama","Nama_Indikator":"Tujuh Kebiasaan Anak Indonesia Hebat","Capaian":"Sedang","Satuan":"Poin (0-100)","Skor_2026":5.45,"Skor_2025":null,"Selisih_Skor":null,"Tren":"Tidak Tersedia","Peringkat_Kab_Kota":"Peringkat menengah (41-60%)","Peringkat_Nasional":"Peringkat menengah bawah (61-80%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Nilai rerata persepsi murid terkait bangun pagi, beribadah, berolahraga, makan sehat, gemar belajar, bermasyarakat, dan tidur cepat."},
+      {"Kode":"E.1","Dimensi":"Dimensi E - Pengelolaan Sekolah","Level":"Indikator Utama","Nama_Indikator":"Partisipasi Warga Satuan Pendidikan","Capaian":"Sedang","Satuan":"Poin (0-100)","Skor_2026":66.74,"Skor_2025":59.98,"Selisih_Skor":6.76,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat menengah atas (21-40%)","Peringkat_Nasional":"Peringkat menengah atas (21-40%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Partisipasi orang tua dan murid dalam pengelolaan satuan pendidikan."},
+      {"Kode":"E.2","Dimensi":"Dimensi E - Pengelolaan Sekolah","Level":"Indikator Utama","Nama_Indikator":"Proporsi Pemanfaatan Sumber Daya Sekolah untuk Peningkatan Mutu","Capaian":"Sedang","Satuan":"Poin (0-100)","Skor_2026":43.84,"Skor_2025":31.51,"Selisih_Skor":12.33,"Tren":"Naik","Peringkat_Kab_Kota":"Peringkat bawah (81-100%)","Peringkat_Nasional":"Peringkat bawah (81-100%)","Sumber_Data":"SIPLah dan ARKAS","Deskripsi_Indikator":"Persentase pembelanjaan sekolah untuk peningkatan mutu pendidikan dan kualitas PTK dibagi total belanja BOS."},
+      {"Kode":"E.3","Dimensi":"Dimensi E - Pengelolaan Sekolah","Level":"Indikator Utama","Nama_Indikator":"Pemanfaatan TIK untuk Pengelolaan Anggaran","Capaian":"Sedang","Satuan":"Poin (0-100)","Skor_2026":50.0,"Skor_2025":50.0,"Selisih_Skor":0.0,"Tren":"Tetap","Peringkat_Kab_Kota":"Peringkat bawah (81-100%)","Peringkat_Nasional":"Peringkat bawah (81-100%)","Sumber_Data":"SIPLah dan ARKAS","Deskripsi_Indikator":"Rata-rata proporsi pembelanjaan daring SIPLah dan ketepatan pelaporan dana BOS."},
+      {"Kode":"E.5","Dimensi":"Dimensi E - Pengelolaan Sekolah","Level":"Indikator Utama","Nama_Indikator":"Program dan Kebijakan Satuan Pendidikan","Capaian":"Baik","Satuan":"Poin (0-100)","Skor_2026":59.34,"Skor_2025":67.49,"Selisih_Skor":-8.15,"Tren":"Turun","Peringkat_Kab_Kota":"Peringkat menengah bawah (61-80%)","Peringkat_Nasional":"Peringkat menengah bawah (61-80%)","Sumber_Data":"Asesmen Nasional 2026","Deskripsi_Indikator":"Program dan kebijakan pencegahan perundungan, hukuman fisik, kekerasan seksual, napza, kesetaraan gender, dan intoleransi."},
+      {"Kode":"E.6","Dimensi":"Dimensi E - Pengelolaan Sekolah","Level":"Indikator Utama","Nama_Indikator":"Ketersediaan Buku Pendidikan","Capaian":"Tidak Tersedia","Satuan":"Tidak Tersedia","Skor_2026":null,"Skor_2025":null,"Selisih_Skor":null,"Tren":"Tidak Tersedia","Peringkat_Kab_Kota":"Tidak Tersedia","Peringkat_Nasional":"Tidak Tersedia","Sumber_Data":"Dapodik","Deskripsi_Indikator":"Rasio jumlah buku teks utama dan buku nonteks terhadap jumlah murid."},
+      {"Kode":"E.7","Dimensi":"Dimensi E - Pengelolaan Sekolah","Level":"Indikator Utama","Nama_Indikator":"Indeks Fasilitas Satuan Pendidikan","Capaian":"Baik","Satuan":"Poin (0-100)","Skor_2026":70.0,"Skor_2025":73.41,"Selisih_Skor":-3.41,"Tren":"Turun","Peringkat_Kab_Kota":"Peringkat menengah atas (21-40%)","Peringkat_Nasional":"Peringkat menengah (41-60%)","Sumber_Data":"Dapodik","Deskripsi_Indikator":"Nilai komposit indeks fasilitas ruang sekolah, sanitasi sekolah, dan fasilitas TIK."},
+      {"Kode":"E.8","Dimensi":"Dimensi E - Pengelolaan Sekolah","Level":"Indikator Utama","Nama_Indikator":"Indeks Kesesuaian Penyelenggaraan Rombongan Belajar","Capaian":"Sedang","Satuan":"Poin (0-100)","Skor_2026":83.33,"Skor_2025":null,"Selisih_Skor":null,"Tren":"Tidak Tersedia","Peringkat_Kab_Kota":"Peringkat menengah bawah (61-80%)","Peringkat_Nasional":"Peringkat bawah (81-100%)","Sumber_Data":"Dapodik","Deskripsi_Indikator":"Tingkat pemenuhan kesesuaian rasio murid per rombongan belajar sesuai Standar Nasional Pendidikan."}
+    ];
+
+    let rekomData = [
+      {"No":1,"Identifikasi_Prioritas":"D.4 Iklim Keamanan Satuan Pendidikan","Capaian":"Baik","Skor":65.47,"Akar_Masalah_Level_1":"D.4 Iklim keamanan satuan pendidikan","Akar_Masalah_Level_2":"D.4.8 Keamanan Murid dari Kekerasan Seksual","Kegiatan_Benahi":"Aktivitas peningkatan kapasitas satuan pendidikan dalam menjamin keamanan murid dari tindakan kekerasan seksual.","Inspirasi_Kegiatan_Benahi":"1. Kepala satuan pendidikan dan pendidik meningkatkan kompetensi dalam memahami definisi, bentuk perilaku, dampak, serta strategi pencegahan dan penanganan kekerasan seksual dengan pendekatan ramah anak.\n2. Pendidik membangun komunikasi aman sesuai usia agar murid mengenali batasan diri dan mekanisme pelaporan.\n3. Kepala satuan pendidikan menyusun mekanisme pencegahan, pelaporan, dan penanganan kekerasan seksual yang aman dan rahasia.","Tautan_Referensi":"https://guru.kemendikdasmen.go.id/pelatihan-mandiri/topik/4","Padanan_Kegiatan_ARKAS":"- Pengembangan program pencegahan dan penanganan kekerasan dan kekerasan seksual (termasuk Roots)\n- Peningkatan kompetensi guru untuk pengelolaan lingkungan pembelajaran yang aman dan nyaman"},
+      {"No":2,"Identifikasi_Prioritas":"D.4 Iklim Keamanan Satuan Pendidikan","Capaian":"Baik","Skor":65.47,"Akar_Masalah_Level_1":"D.18 Kesiapsiagaan Bencana dan Perubahan Iklim","Akar_Masalah_Level_2":"D.18.5 Kebijakan Perubahan Iklim","Kegiatan_Benahi":"Komitmen kepemimpinan satuan pendidikan dalam menetapkan regulasi, kebijakan operasional, dan alokasi sumber daya sekolah yang berorientasi pada ketahanan iklim.","Inspirasi_Kegiatan_Benahi":"1. Kepala satuan pendidikan menetapkan regulasi tata tertib sekolah bebas sampah plastik, pengelolaan limbah kantin, serta konservasi air dan listrik.\n2. Tim pengembang sekolah mengintegrasikan target aksi mitigasi iklim dan penghijauan ke dalam RKT dan RKAS.\n3. Membangun kemitraan dengan dinas lingkungan hidup atau komunitas lokal.","Tautan_Referensi":"https://cerdasberkarakter.kemendikdasmen.go.id/gerakan7kebiasaan/#panduan","Padanan_Kegiatan_ARKAS":"- Penyusunan perencanaan program satuan pendidikan (Visi Misi, RKJM, RKT, RKAS)\n- Pengembangan sekolah sehat, sekolah aman, sekolah ramah anak, sekolah adiwiyata"},
+      {"No":3,"Identifikasi_Prioritas":"D.1 Kualitas Pembelajaran","Capaian":"Baik","Skor":60.01,"Akar_Masalah_Level_1":"D.1 Kualitas pembelajaran","Akar_Masalah_Level_2":"D.1.6 Pelaksanaan Asesmen Holistik untuk Perbaikan Pembelajaran","Kegiatan_Benahi":"Asesmen menyeluruh (pengetahuan, keterampilan, dan sikap murid) yang dimanfaatkan hasilnya sebagai dasar perbaikan pembelajaran.","Inspirasi_Kegiatan_Benahi":"1. Pelatihan dan refleksi bersama pendidik dalam merancang dan melaksanakan asesmen holistik.\n2. Pendidik memanfaatkan hasil asesmen untuk menyesuaikan pengajaran dan memberi umpan balik.\n3. Berbagi rubrik dan contoh tindak lanjut asesmen di komunitas belajar.","Tautan_Referensi":"https://pendidik.kemendikdasmen.go.id/assessment","Padanan_Kegiatan_ARKAS":"- Peningkatan Kompetensi Guru untuk asesmen, umpan balik dan pelaporan\n- Penyiapan dan Pelaksanaan Asesmen di Awal Pembelajaran\n- Pelaksanaan supervisi pembelajaran"},
+      {"No":4,"Identifikasi_Prioritas":"D.1 Kualitas Pembelajaran","Capaian":"Baik","Skor":60.01,"Akar_Masalah_Level_1":"D.2 Refleksi dan perbaikan pembelajaran oleh guru","Akar_Masalah_Level_2":"D.2.1 Belajar tentang Pembelajaran","Kegiatan_Benahi":"Aktivitas belajar pendidik melalui pelatihan, belajar bersama rekan, maupun refleksi praktik untuk meningkatkan keterampilan mengajar.","Inspirasi_Kegiatan_Benahi":"1. Memperdalam pengetahuan perencanaan pembelajaran, strategi mengajar, dan pemanfaatan hasil asesmen.\n2. Observasi sejawat menggunakan lembar observasi strategi mengajar baru.\n3. Menetapkan jadwal rutin 1 jam/pekan untuk kelompok belajar dan refleksi pendidik.","Tautan_Referensi":"https://guru.kemendikdasmen.go.id/pelatihan-mandiri/topik/22","Padanan_Kegiatan_ARKAS":"- Pelaksanaan kegiatan kelompok belajar di satuan pendidikan\n- Pelatihan pembelajaran mendalam"},
+      {"No":5,"Identifikasi_Prioritas":"A.3 Karakter","Capaian":"Baik","Skor":60.73,"Akar_Masalah_Level_1":"A.3 Karakter","Akar_Masalah_Level_2":"A.3.10 Penalaran Kritis","Kegiatan_Benahi":"Penguatan rasa ingin tahu serta kebiasaan menelaah informasi, menyampaikan alasan logis, dan mengambil keputusan berdasarkan bukti.","Inspirasi_Kegiatan_Benahi":"1. Penyediaan sumber belajar beragam untuk membantu murid menyelidiki permasalahan.\n2. Pembelajaran berbasis penyelidikan masalah lingkungan sekitar dan forum diskusi murid.","Tautan_Referensi":"https://cerdasberkarakter.kemendikdasmen.go.id/gerakan7kebiasaan/#panduan","Padanan_Kegiatan_ARKAS":"- Penguatan pendidikan karakter dan penumbuhan budi pekerti\n- Peningkatan Kompetensi Guru untuk Pemahaman Profil Pelajar Pancasila: Nalar Kritis"},
+      {"No":6,"Identifikasi_Prioritas":"A.3 Karakter","Capaian":"Baik","Skor":60.73,"Akar_Masalah_Level_1":"D.2 Refleksi dan perbaikan pembelajaran oleh guru","Akar_Masalah_Level_2":"D.2.1 Belajar tentang Pembelajaran","Kegiatan_Benahi":"Peningkatan pengetahuan dan keterampilan mengajar yang menunjang penguatan karakter murid melalui pembelajaran.","Inspirasi_Kegiatan_Benahi":"1. Pelatihan dan kelompok belajar terfokus pada strategi integrasi nilai karakter dalam pembelajaran.\n2. Diskusi dilema moral dan pembiasaan perilaku positif di kelas.","Tautan_Referensi":"https://guru.kemendikdasmen.go.id/pelatihan-mandiri/topik/22","Padanan_Kegiatan_ARKAS":"- Pelaksanaan kegiatan kelompok belajar di satuan pendidikan\n- Peningkatan kompetensi pendidik untuk memahami karakteristik murid"},
+      {"No":7,"Identifikasi_Prioritas":"A.1 Kemampuan Literasi","Capaian":"Baik","Skor":96.97,"Akar_Masalah_Level_1":"A.1 Kemampuan literasi","Akar_Masalah_Level_2":"A.1.1 Kompetensi Membaca Teks Informasi","Kegiatan_Benahi":"Penguatan pembelajaran membaca, memahami, menginterpretasikan, dan mengevaluasi teks informasi (non-fiksi).","Inspirasi_Kegiatan_Benahi":"1. Pelatihan strategi membaca teks informasi.\n2. Optimalisasi perpustakaan dan pengadaan buku pengayaan/nonteks informatif.","Tautan_Referensi":"https://guru.kemendikdasmen.go.id/pelatihan-mandiri/topik/21","Padanan_Kegiatan_ARKAS":"- Kegiatan pemberdayaan perpustakaan dan minat baca murid\n- Pengadaan buku pengayaan, referensi, dan buku nonteks"},
+      {"No":8,"Identifikasi_Prioritas":"A.1 Kemampuan Literasi","Capaian":"Baik","Skor":96.97,"Akar_Masalah_Level_1":"D.2 Refleksi dan perbaikan pembelajaran oleh guru","Akar_Masalah_Level_2":"D.2.1 Belajar tentang Pembelajaran","Kegiatan_Benahi":"Peningkatan kompetensi mengajar literasi melalui diskusi kelompok belajar dan pelatihan strategi pemahaman teks.","Inspirasi_Kegiatan_Benahi":"1. Program belajar pendidik berkelanjutan melalui kombel untuk strategi pembelajaran literasi dan berpikir kritis.","Tautan_Referensi":"https://guru.kemendikdasmen.go.id/pelatihan-mandiri/topik/22","Padanan_Kegiatan_ARKAS":"- Peningkatan Kompetensi Pendidik untuk memperkuat literasi\n- Pelaksanaan kegiatan kelompok belajar"},
+      {"No":9,"Identifikasi_Prioritas":"D.8 Iklim Kebinekaan","Capaian":"Baik","Skor":71.51,"Akar_Masalah_Level_1":"D.8 Iklim Kebinekaan","Akar_Masalah_Level_2":"D.8.3 Toleransi dan Kesetaraan Murid","Kegiatan_Benahi":"Peningkatan kapasitas satuan pendidikan dalam mendukung lingkungan yang menghargai kesetaraan serta keragaman agama dan budaya.","Inspirasi_Kegiatan_Benahi":"1. Merancang program intrakurikuler dan kokurikuler yang memberi ruang murid bekerja sama lintas perbedaan.\n2. Kebijakan pencegahan diskriminasi dan pengucilan.","Tautan_Referensi":"https://guru.kemendikdasmen.go.id/pelatihan-mandiri/topik/47","Padanan_Kegiatan_ARKAS":"- Program pembinaan kemuridan dan kepemimpinan murid\n- Peningkatan kompetensi pendidik memahami toleransi dan kesetaraan"},
+      {"No":10,"Identifikasi_Prioritas":"D.8 Iklim Kebinekaan","Capaian":"Baik","Skor":71.51,"Akar_Masalah_Level_1":"E.5 Program dan kebijakan satuan pendidikan","Akar_Masalah_Level_2":"E.5.6 Program dan Kebijakan Mengenai Penanggulangan dan Pencegahan Intoleransi","Kegiatan_Benahi":"Penyusunan dan pelaksanaan program serta kebijakan pencegahan dan penanggulangan sikap intoleransi di sekolah.","Inspirasi_Kegiatan_Benahi":"1. Menyusun tata tertib dan kebijakan sekolah yang mendukung pencegahan intoleransi serta penguatan budaya inklusif.","Tautan_Referensi":"https://cerdasberkarakter.kemendikdasmen.go.id/inklusivitas","Padanan_Kegiatan_ARKAS":"- Pengembangan sekolah sehat, aman, ramah anak, dan sekolah inklusi"},
+      {"No":11,"Identifikasi_Prioritas":"A.2 Kemampuan Numerasi","Capaian":"Baik","Skor":96.97,"Akar_Masalah_Level_1":"A.2 Kemampuan numerasi","Akar_Masalah_Level_2":"A.2.3 Kompetensi pada Domain Geometri","Kegiatan_Benahi":"Penguatan pembelajaran domain geometri sebagai bagian integral peningkatan kemampuan numerasi murid.","Inspirasi_Kegiatan_Benahi":"1. Penerapan pembelajaran geometri melalui pengamatan objek sekitar, alat peraga konkret, dan kegiatan pengukuran.","Tautan_Referensi":"https://guru.kemendikdasmen.go.id/pelatihan-mandiri/topik/26","Padanan_Kegiatan_ARKAS":"- Peningkatan kompetensi Guru untuk memperkuat numerasi\n- Penyediaan atau pembuatan media pembelajaran"},
+      {"No":12,"Identifikasi_Prioritas":"A.2 Kemampuan Numerasi","Capaian":"Baik","Skor":96.97,"Akar_Masalah_Level_1":"D.2 Refleksi dan perbaikan pembelajaran oleh guru","Akar_Masalah_Level_2":"D.2.1 Belajar tentang Pembelajaran","Kegiatan_Benahi":"Pengembangan kompetensi pendidik dalam pembelajaran numerasi berbasis masalah dan konteks kehidupan sehari-hari.","Inspirasi_Kegiatan_Benahi":"1. Pelatihan dan pendampingan telaah perangkat ajar numerasi berdasarkan kesulitan belajar murid.","Tautan_Referensi":"https://repositori.kemendikdasmen.go.id/35674/1/KSPSTENDIK%20Kemdikbud%20_%202024.pdf","Padanan_Kegiatan_ARKAS":"- Peningkatan Kompetensi Pendidik untuk memperkuat numerasi\n- Pelatihan pembelajaran mendalam"}
+    ];
+
+    let barChartInstance = null;
+    let donutChartInstance = null;
+
+    // Initialize App
+    function init() {
+      populateDropdowns();
+      renderKPIs();
+      applyFilters();
+      renderRekom();
+    }
+
+    // Handle Excel File Upload dynamically
+    document.getElementById('excelInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const data = new Uint8Array(evt.target.result);
+        const workbook = XLSX.read(data, { type: 'array' });
+
+        if (workbook.Sheets['DATA_LOOKER_RAPOR']) {
+          const rawRapor = XLSX.utils.sheet_to_json(workbook.Sheets['DATA_LOOKER_RAPOR']);
+          raporData = rawRapor.map(r => {
+            const s26 = typeof r.Skor_2026 === 'number' ? r.Skor_2026 : null;
+            const s25 = typeof r.Skor_2025 === 'number' ? r.Skor_2025 : null;
+            const selisih = (s26 !== null && s25 !== null) ? Number((s26 - s25).toFixed(2)) : null;
+            return { ...r, Skor_2026: s26, Skor_2025: s25, Selisih_Skor: selisih };
+          });
+        }
+        if (workbook.Sheets['DATA_REKOM_PRIORITAS']) {
+          rekomData = XLSX.utils.sheet_to_json(workbook.Sheets['DATA_REKOM_PRIORITAS']);
+        }
+        populateDropdowns();
+        renderKPIs();
+        applyFilters();
+        renderRekom();
+        alert('Data Excel berhasil dimuat ke dalam aplikasi Studio!');
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    function switchTab(tab) {
+      const pageRapor = document.getElementById('pageRapor');
+      const pageRekom = document.getElementById('pageRekom');
+      const btnRapor = document.getElementById('btnTabRapor');
+      const btnRekom = document.getElementById('btnTabRekom');
+
+      if (tab === 'rapor') {
+        pageRapor.classList.remove('hidden');
+        pageRekom.classList.add('hidden');
+        btnRapor.classList.add('tab-active');
+        btnRekom.classList.remove('tab-active');
+      } else {
+        pageRapor.classList.add('hidden');
+        pageRekom.classList.remove('hidden');
+        btnRekom.classList.add('tab-active');
+        btnRapor.classList.remove('tab-active');
+      }
+    }
+
+    function populateDropdowns() {
+      const dimSelect = document.getElementById('filterDimensi');
+      dimSelect.innerHTML = '<option value="ALL">Semua Dimensi</option>';
+      const dims = [...new Set(raporData.map(d => d.Dimensi).filter(Boolean))];
+      dims.forEach(dim => {
+        const opt = document.createElement('option');
+        opt.value = dim;
+        opt.textContent = dim;
+        dimSelect.appendChild(opt);
+      });
+
+      const prioSelect = document.getElementById('filterPrioritas');
+      prioSelect.innerHTML = `<option value="ALL">Semua Indikator Prioritas (${rekomData.length})</option>`;
+      const prios = [...new Set(rekomData.map(r => r.Identifikasi_Prioritas).filter(Boolean))];
+      prios.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = p;
+        prioSelect.appendChild(opt);
+      });
+    }
+
+    function renderKPIs() {
+      const targetCodes = ['A.1', 'A.2', 'A.3', 'D.1'];
+      const container = document.getElementById('kpiContainer');
+      container.innerHTML = '';
+
+      targetCodes.forEach(code => {
+        const item = raporData.find(d => d.Kode === code);
+        if (!item) return;
+
+        const isPct = item.Satuan && item.Satuan.includes('%');
+        const scoreDisplay = item.Skor_2026 !== null ? `${item.Skor_2026.toFixed(2)}${isPct ? '%' : ''}` : 'N/A';
+        const diff = item.Selisih_Skor;
+        const diffHtml = diff !== null
+          ? `<span class="text-xs font-semibold ${diff >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${diff >= 0 ? '▲ +' : '▼ '}${diff.toFixed(2)} dari 2025</span>`
+          : `<span class="text-xs text-slate-400">Perubahan tidak tersedia</span>`;
+
+        container.innerHTML += `
+          <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-blue-400 transition cursor-pointer" onclick="openModal('${item.Kode}')">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">${item.Kode}</span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${getBadgeClass(item.Capaian)}">${item.Capaian}</span>
+            </div>
+            <h3 class="text-sm font-semibold text-slate-600 mt-3 line-clamp-1">${item.Nama_Indikator}</h3>
+            <p class="text-3xl font-bold text-slate-900 mt-1">${scoreDisplay}</p>
+            <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between">
+              ${diffHtml}
+              <span class="text-[11px] text-slate-400">Detail &rarr;</span>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function getBadgeClass(capaian) {
+      if (capaian === 'Baik') return 'badge-baik';
+      if (capaian === 'Sedang') return 'badge-sedang';
+      if (capaian === 'Kurang') return 'badge-kurang';
+      return 'badge-na';
+    }
+
+    function applyFilters() {
+      const dim = document.getElementById('filterDimensi').value;
+      const lvl = document.getElementById('filterLevel').value;
+      const cap = document.getElementById('filterCapaian').value;
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+
+      const filtered = raporData.filter(d => {
+        if (dim !== 'ALL' && d.Dimensi !== dim) return false;
+        if (lvl !== 'ALL' && d.Level !== lvl) return false;
+        if (cap !== 'ALL' && d.Capaian !== cap) return false;
+        if (q && !(d.Kode.toLowerCase().includes(q) || d.Nama_Indikator.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      document.getElementById('rowCountBadge').textContent = `Menampilkan ${filtered.length} indikator`;
+      renderTable(filtered);
+      renderCharts(filtered);
+    }
+
+    function renderTable(data) {
+      const tbody = document.getElementById('raporTableBody');
+      tbody.innerHTML = '';
+
+      if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 text-sm">Tidak ada indikator yang sesuai dengan filter.</td></tr>`;
+        return;
+      }
+
+      data.forEach(row => {
+        const s26 = row.Skor_2026 !== null ? row.Skor_2026.toFixed(2) : '-';
+        const s25 = row.Skor_2025 !== null ? row.Skor_2025.toFixed(2) : '-';
+        let selisihHtml = '<span class="text-slate-400">-</span>';
+        if (row.Selisih_Skor !== null) {
+          const cls = row.Selisih_Skor > 0 ? 'text-emerald-600 font-semibold' : (row.Selisih_Skor < 0 ? 'text-rose-600 font-semibold' : 'text-slate-600');
+          const prefix = row.Selisih_Skor > 0 ? '+' : '';
+          selisihHtml = `<span class="${cls}">${prefix}${row.Selisih_Skor.toFixed(2)}</span>`;
+        }
+
+        let trenBadge = `<span class="text-xs text-slate-400">${row.Tren}</span>`;
+        if (row.Tren === 'Naik') trenBadge = `<span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">▲ Naik</span>`;
+        if (row.Tren === 'Turun') trenBadge = `<span class="text-xs font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded">▼ Turun</span>`;
+        if (row.Tren === 'Tetap') trenBadge = `<span class="text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded">▬ Tetap</span>`;
+
+        tbody.innerHTML += `
+          <tr class="hover:bg-blue-50/50 cursor-pointer transition" onclick="openModal('${row.Kode}')">
+            <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">${row.Kode}</td>
+            <td class="py-3 px-4 text-slate-800 font-medium">${row.Nama_Indikator}</td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full ${getBadgeClass(row.Capaian)}">${row.Capaian}</span>
+            </td>
+            <td class="py-3 px-4 text-right font-bold text-slate-900">${s26}</td>
+            <td class="py-3 px-4 text-right text-slate-600">${s25}</td>
+            <td class="py-3 px-4 text-right">${selisihHtml}</td>
+            <td class="py-3 px-4 text-center whitespace-nowrap">${trenBadge}</td>
+            <td class="py-3 px-4 text-xs text-slate-600">${row.Peringkat_Kab_Kota}</td>
+          </tr>
+        `;
+      });
+    }
+
+    function renderCharts(data) {
+      // 1. Bar Chart (sorted ascending by Skor_2026)
+      const validBarData = data
+        .filter(d => d.Skor_2026 !== null)
+        .sort((a, b) => a.Skor_2026 - b.Skor_2026)
+        .slice(0, 18);
+
+      const labels = validBarData.map(d => `${d.Kode} - ${d.Nama_Indikator.length > 28 ? d.Nama_Indikator.substring(0, 28) + '...' : d.Nama_Indikator}`);
+      const scores2026 = validBarData.map(d => d.Skor_2026);
+      const scores2025 = validBarData.map(d => d.Skor_2025);
+
+      if (barChartInstance) barChartInstance.destroy();
+      const ctxBar = document.getElementById('barChart').getContext('2d');
+      barChartInstance = new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Skor 2026',
+              data: scores2026,
+              backgroundColor: '#1e3a8a',
+              borderRadius: 4
+            },
+            {
+              label: 'Skor 2025',
+              data: scores2025,
+              backgroundColor: '#94a3b8',
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top' }
+          },
+          scales: {
+            x: { beginAtZero: true, max: 105 }
+          }
+        }
+      });
+
+      // 2. Donut Chart (Status Capaian)
+      const counts = { Baik: 0, Sedang: 0, Kurang: 0, 'Tidak Tersedia': 0 };
+      data.forEach(d => {
+        if (counts[d.Capaian] !== undefined) counts[d.Capaian]++;
+        else counts['Tidak Tersedia']++;
+      });
+
+      if (donutChartInstance) donutChartInstance.destroy();
+      const ctxDonut = document.getElementById('donutChart').getContext('2d');
+      donutChartInstance = new Chart(ctxDonut, {
+        type: 'doughnut',
+        data: {
+          labels: ['Baik', 'Sedang', 'Kurang', 'Tidak Tersedia'],
+          datasets: [{
+            data: [counts.Baik, counts.Sedang, counts.Kurang, counts['Tidak Tersedia']],
+            backgroundColor: ['#16a34a', '#f59e0b', '#dc2626', '#cbd5e1'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: { position: 'bottom' }
+          }
+        }
+      });
+
+      const summaryList = document.getElementById('chartSummaryList');
+      summaryList.innerHTML = `
+        <div class="flex justify-between"><span class="text-slate-600">Predikat Baik:</span><span class="font-bold text-emerald-700">${counts.Baik} indikator</span></div>
+        <div class="flex justify-between"><span class="text-slate-600">Predikat Sedang:</span><span class="font-bold text-amber-700">${counts.Sedang} indikator</span></div>
+        <div class="flex justify-between"><span class="text-slate-600">Predikat Kurang:</span><span class="font-bold text-rose-700">${counts.Kurang} indikator</span></div>
+        <div class="flex justify-between"><span class="text-slate-600">Data Tidak Tersedia:</span><span class="font-bold text-slate-600">${counts['Tidak Tersedia']} indikator</span></div>
+      `;
+    }
+
+    function renderRekom() {
+      const selected = document.getElementById('filterPrioritas').value;
+      const container = document.getElementById('rekomCardsContainer');
+      container.innerHTML = '';
+
+      const filtered = selected === 'ALL' ? rekomData : rekomData.filter(r => r.Identifikasi_Prioritas === selected);
+
+      filtered.forEach(item => {
+        container.innerHTML += `
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded">Prioritas #${item.No}</span>
+                <h3 class="text-base font-bold text-slate-900 mt-1">${item.Identifikasi_Prioritas}</h3>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${getBadgeClass(item.Capaian)}">${item.Capaian} (${item.Skor})</span>
+                <a href="${item.Tautan_Referensi}" target="_blank" class="text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg transition">
+                  Buka Materi Benahi &nearr;
+                </a>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+              <div class="bg-amber-50/60 border border-amber-200/70 p-3.5 rounded-lg">
+                <p class="text-xs font-bold text-amber-800 uppercase">Akar Masalah (Level 2)</p>
+                <p class="font-semibold text-slate-900 mt-1">${item.Akar_Masalah_Level_2}</p>
+                <p class="text-xs text-slate-500 mt-0.5">Induk: ${item.Akar_Masalah_Level_1}</p>
+              </div>
+              <div class="bg-blue-50/60 border border-blue-200/70 p-3.5 rounded-lg">
+                <p class="text-xs font-bold text-blue-800 uppercase">Kegiatan Benahi</p>
+                <p class="text-slate-800 mt-1 text-xs leading-relaxed">${item.Kegiatan_Benahi}</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div>
+                <p class="font-bold text-slate-700 uppercase mb-1">Inspirasi Kegiatan Benahi:</p>
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-slate-700 whitespace-pre-line leading-relaxed">${item.Inspirasi_Kegiatan_Benahi}</div>
+              </div>
+              <div>
+                <p class="font-bold text-slate-700 uppercase mb-1">Padanan Kegiatan ARKAS (BOS Reguler):</p>
+                <div class="bg-emerald-50/50 p-3 rounded-lg border border-emerald-200 text-slate-800 whitespace-pre-line leading-relaxed font-medium">${item.Padanan_Kegiatan_ARKAS}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function openModal(kode) {
+      const item = raporData.find(d => d.Kode === kode);
+      if (!item) return;
+
+      document.getElementById('modalKode').textContent = `${item.Kode} • ${item.Level}`;
+      document.getElementById('modalTitle').textContent = item.Nama_Indikator;
+      document.getElementById('modalDimensi').textContent = item.Dimensi;
+      document.getElementById('modalSkor26').textContent = item.Skor_2026 !== null ? item.Skor_2026.toFixed(2) : 'N/A';
+      document.getElementById('modalSkor25').textContent = item.Skor_2025 !== null ? item.Skor_2025.toFixed(2) : 'N/A';
+
+      const selisihEl = document.getElementById('modalSelisih');
+      if (item.Selisih_Skor !== null) {
+        const prefix = item.Selisih_Skor > 0 ? '+' : '';
+        selisihEl.textContent = `${prefix}${item.Selisih_Skor.toFixed(2)}`;
+        selisihEl.className = `text-lg font-bold ${item.Selisih_Skor >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      } else {
+        selisihEl.textContent = '-';
+        selisihEl.className = 'text-lg font-bold text-slate-400';
+      }
+
+      document.getElementById('modalDesc').textContent = item.Deskripsi_Indikator || '-';
+      document.getElementById('modalKab').textContent = item.Peringkat_Kab_Kota || '-';
+      document.getElementById('modalNas').textContent = item.Peringkat_Nasional || '-';
+      document.getElementById('modalSumber').textContent = item.Sumber_Data || '-';
+
+      const modal = document.getElementById('detailModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal(e) {
+      if (e.target.id === 'detailModal') {
+        document.getElementById('detailModal').classList.add('hidden');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
